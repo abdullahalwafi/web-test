@@ -46,3 +46,60 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        $(function () {
+            const $form = $('#login-form');
+            const $alert = $('#login-alert');
+            const $button = $form.find('button[type="submit"]');
+
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
+
+            function showAlert(type, message) {
+                $alert
+                    .removeClass('d-none alert-success alert-danger')
+                    .addClass('alert-' + type)
+                    .text(message);
+            }
+
+            $form.on('submit', function (event) {
+                event.preventDefault();
+
+                $alert.addClass('d-none').removeClass('alert-success alert-danger').text('');
+                $button.prop('disabled', true).text('Memproses...');
+
+                $.ajax({
+                    url: '{{ route('login.process') }}',
+                    method: 'POST',
+                    data: $form.serialize(),
+                    dataType: 'json',
+                    success: function (response) {
+                        showAlert('success', response.message || 'Login berhasil.');
+                        window.location.href = response.redirect;
+                    },
+                    error: function (xhr) {
+                        let message = 'Login gagal. Periksa email dan password.';
+                        const response = xhr.responseJSON || {};
+
+                        if (response.errors) {
+                            const firstField = Object.keys(response.errors)[0];
+                            message = response.errors[firstField][0];
+                        } else if (response.message) {
+                            message = response.message;
+                        }
+
+                        showAlert('danger', message);
+                    },
+                    complete: function () {
+                        $button.prop('disabled', false).text('Login');
+                    }
+                });
+            });
+        });
+    </script>
+@endpush
