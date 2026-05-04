@@ -64,6 +64,6 @@ class User extends Authenticatable
             return null;
         }
 
-        return Storage::url($this->profile_image);
+        return Storage::disk('public')->url($this->profile_image);
     }
 }
